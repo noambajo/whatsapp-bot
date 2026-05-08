@@ -1,5 +1,7 @@
 import pkg from "whatsapp-web.js";
 import qrcode from "qrcode-terminal";
+import { Chat } from "./types";
+import { readChats, saveNewChat } from "./utils";
 
 const { Client, LocalAuth } = pkg;
 
@@ -13,6 +15,8 @@ interface Message {
 }
 
 const buffers = new Map<string, Message[]>();
+const CHATS_FILE_PATH = "./chats.json";
+const chats = new Map<string, Chat>();
 
 
 const markActivity = () => {
@@ -26,8 +30,13 @@ whatsappClient.on("loading_screen", (percent, message) => {
   console.log(`Loading screen: ${percent}% - ${message}`);
 })
 
-whatsappClient.on("ready", () => {
+whatsappClient.on("ready", async () => {
   console.log("WhatsApp client is ready!");
+
+  const storedChats = await readChats(CHATS_FILE_PATH);
+  storedChats.forEach(chat => {
+    chats.set(chat.id, chat);
+  });
 });
 
 whatsappClient.on('qr', qr => {
@@ -41,6 +50,21 @@ whatsappClient.on("message", async (message) => {
   }
 
   const chat = await message.getChat();
+
+  if (!chats.has(chat.id._serialized)) {
+    console.log("new chat");
+
+    const newChat = {
+      id: chat.id._serialized,
+      name: chat.name,
+      isGroup: chat.isGroup,
+      writePermission: true,
+      messageThreshold: MIN_UNREAD_MESSAGES_COUNT,
+    };
+
+    saveNewChat(CHATS_FILE_PATH, newChat);
+    chats.set(chat.id._serialized, newChat);
+  }
 
   if (!chat.name || !message.body) return;
 
