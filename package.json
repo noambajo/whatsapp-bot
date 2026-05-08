@@ -1,0 +1,27 @@
+{
+  "name": "whatsapp-listener",
+  "version": "1.0.0",
+  "description": "Personal WhatsApp summarizer",
+  "type": "module",
+  "main": "index.tsx",
+  "scripts": {
+    "dev": "tsx watch index.tsx",
+    "start": "tsx index.tsx",
+    "build": "tsc"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "puppeteer": "^24.43.0",
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.34.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.17",
+    "@types/qrcode-terminal": "^0.12.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}
