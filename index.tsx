@@ -2,16 +2,11 @@ import pkg from "whatsapp-web.js";
 import qrcode from "qrcode-terminal";
 import { Chat } from "./types";
 import { getChatDescription, isInactive, readChats, saveNewChat } from "./utils";
-import { CHATS_FILE_PATH, INACTIVITY_TIMEOUT } from "./constatnts";
+import { CHATS_FILE_PATH, INACTIVITY_TIMEOUT, Message } from "./constatnts";
 
-const { Client, LocalAuth } = pkg;
+const { Client } = pkg;
 
 let lastPersonalActivity = Date.now();
-interface Message {
-  gorupId: string,
-  senderId: string,
-  content: string,
-}
 
 const buffers = new Map<string, Message[]>();
 const chats = new Map<string, Chat>();
