@@ -1,20 +1,21 @@
 import pkg from "whatsapp-web.js";
 import qrcode from "qrcode-terminal";
 import { Chat } from "./types";
-import { getChatDescription, isInactive, readChats, saveNewChat } from "./utils";
-import { CHATS_FILE_PATH, INACTIVITY_TIMEOUT, Message } from "./constatnts";
+import { getChatDescription, isInactive, readChats, saveNewChat, updateChat } from "./utils";
+import { CHATS_FILE_PATH, INACTIVITY_TIMEOUT } from "./constatnts";
 
 const { Client } = pkg;
 
 let lastPersonalActivity = Date.now();
 
-const buffers = new Map<string, Message[]>();
 const chats = new Map<string, Chat>();
 
 
 const markActivity = () => {
   lastPersonalActivity = Date.now();
-  buffers.clear();
+  for(const chat of chats.values()) {
+    chat.clearMessages();
+  }
 }
 
 const whatsappClient = new Client({});
@@ -42,8 +43,6 @@ whatsappClient.on("message", async (message) => {
     return;
   }
 
-  
-
   const chat = await message.getChat();
   if (!chat.name || !message.body) return;
 
@@ -53,28 +52,33 @@ whatsappClient.on("message", async (message) => {
   if (!chats.has(chat.id._serialized)) {
     console.log("new chat");
 
-    const newChat = {
+    const newChat = new Chat({
       id: chat.id._serialized,
       name: chat.name,
       isGroup: chat.isGroup,
-      ...(await getChatDescription())
-    };
+      messages: Chat.initializeMessages(
+        chat.isGroup,
+        message.author || message.from,
+        message.body,
+      ),
+      messageThreshold: 5,
+      writePermission: true,
+      // ...(await getChatDescription()),
+    });
 
     saveNewChat(CHATS_FILE_PATH, newChat);
     chats.set(chat.id._serialized, newChat); 
   }
 
-  const savedChat = chats.get(chat.id._serialized);
+  const savedChat = chats.get(chat.id._serialized)!;
+  savedChat.addMessage(message.body, message.author || message.from);
+  await updateChat(CHATS_FILE_PATH, savedChat);
 
-  const buffer = buffers.get(chat.id._serialized) ?? [];
-  buffer.push({
-    gorupId: message.from,
-    senderId: message.author || message.from,
-    content: message.body,
-  });
-  buffers.set(chat.id._serialized, buffer);
-
-  if (isInactive(lastPersonalActivity, INACTIVITY_TIMEOUT) && buffer.length % savedChat!.messageThreshold === 0 && savedChat!.writePermission) {
+  if (
+    isInactive(lastPersonalActivity, INACTIVITY_TIMEOUT) &&
+    savedChat.getMessageCount() % savedChat.messageThreshold === 0 &&
+    savedChat.writePermission
+  ) {
     await chat.sendMessage("STFU ur spamming");
   }
 })

@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "description": "Personal WhatsApp summarizer",
   "type": "module",
-  "main": "index.tsx",
+  "main": "index.ts",
   "scripts": {
-    "dev": "tsx watch index.tsx",
-    "start": "tsx index.tsx",
+    "dev": "tsx watch index.ts",
+    "start": "tsx index.ts",
     "build": "tsc"
   },
   "license": "MIT",
