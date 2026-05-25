@@ -1,5 +1,5 @@
 import { readFile, writeFile} from "fs/promises";
-import { Chat, ChatMessage, ContactType } from "./types";
+import { Chat } from "./types";
 import readLine from "readline/promises";
 import { MIN_UNREAD_MESSAGES_COUNT } from "./constatnts";
 
@@ -7,21 +7,7 @@ export const readChats = async (filePath: string): Promise<Chat[]> => {
   try {
     const data = await readFile(filePath, "utf8");
     const raw: any[] = JSON.parse(data);
-    return raw.map((entry) => {
-      let messages: ChatMessage | undefined;
-      if (entry.messages?.type === ContactType.Group) {
-        const stored = entry.messages.messages;
-        messages = {
-          type: ContactType.Group,
-          messages: new Map<string, string[]>(
-            Array.isArray(stored) ? stored : Object.entries(stored ?? {}),
-          ),
-        };
-      } else if (entry.messages?.type === ContactType.Direct) {
-        messages = { type: ContactType.Direct, messages: entry.messages.messages ?? [] };
-      }
-      return new Chat({ ...entry, messages });
-    });
+    return raw.map((entry) => new Chat(entry));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       await writeFile(filePath, "[]", "utf8");
